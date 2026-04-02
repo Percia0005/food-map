@@ -1,0 +1,13 @@
+{
+  "name": "food-map",
+  "version": "1.0.0",
+  "description": "Personal food reel tracker with Telegram bot",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}

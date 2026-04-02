@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🍽 Food Map</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,700;1,600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#080808;color:#fff;font-family:'DM Sans',sans-serif;min-height:100vh;padding-bottom:60px}
+  input,select,textarea{font-family:'DM Sans',sans-serif;color:#fff}
+  input::placeholder,textarea::placeholder{color:rgba(255,255,255,0.2)}
+  select option{background:#1a1a1a}
+  ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:rgba(255,180,60,0.3);border-radius:3px}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .fade{animation:fadeIn 0.3s ease}
+  .spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;display:inline-block}
+  .card{background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:20px;overflow:hidden;transition:border-color 0.2s,transform 0.2s;margin-bottom:12px}
+  .card:hover{border-color:rgba(255,180,60,0.3);transform:translateY(-2px)}
+  .tag{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;display:inline-block}
+  .inp{width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;color:#fff;padding:12px 14px;font-size:14px;outline:none}
+  .inp:focus{border-color:rgba(255,180,60,0.4)}
+  .tab{flex:1;padding:10px 0;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.07);background:transparent;color:rgba(255,255,255,0.35);font-weight:500;transition:all 0.2s}
+  .tab.active{border-color:rgba(255,180,60,0.4);background:rgba(255,180,60,0.13);color:#ffb43c;font-weight:700}
+  .btn-primary{width:100%;padding:14px;background:linear-gradient(135deg,#ffb43c,#ff6b35);border:none;border-radius:12px;color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:10px}
+  .btn-primary:disabled{background:rgba(255,255,255,0.05);cursor:not-allowed}
+  .star{font-size:18px;cursor:pointer;transition:all 0.1s;color:rgba(255,255,255,0.13)}
+  .star.on{color:#FFD700}
+  .bar-wrap{height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;margin-top:4px}
+  .bar{height:100%;border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div style="background:linear-gradient(135deg,rgba(255,140,30,0.11) 0%,rgba(255,50,90,0.05) 100%);border-bottom:1px solid rgba(255,255,255,0.05);padding:28px 20px 20px">
+  <div style="max-width:580px;margin:0 auto">
+    <div style="font-size:10px;color:#ffb43c;font-weight:700;letter-spacing:3px;text-transform:uppercase;margin-bottom:5px">🍽 Food Reels</div>
+    <div style="font-family:'Lora',serif;font-size:30px;font-weight:700;line-height:1.15;margin-bottom:16px">Your Global <em style="color:#ffb43c">Food Map</em></div>
+    <div style="display:flex;gap:10px" id="stats-bar">
+      <div class="stat-box" data-key="spots">0<br/><small>SPOTS</small></div>
+      <div class="stat-box" data-key="cities">0<br/><small>CITIES</small></div>
+      <div class="stat-box" data-key="avg">—<br/><small>AVG ★</small></div>
+      <div class="stat-box" data-key="cuisines">—<br/><small>CUISINES</small></div>
+    </div>
+  </div>
+</div>
+<style>
+.stat-box{flex:1;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:10px 0;text-align:center;font-size:18px;font-weight:800;color:#ffb43c}
+.stat-box small{font-size:9px;color:rgba(255,255,255,0.3);font-weight:700;letter-spacing:0.5px;display:block;margin-top:2px}
+</style>
+
+<div style="max-width:580px;margin:0 auto;padding:20px 16px 0">
+
+  <!-- TABS -->
+  <div style="display:flex;gap:8px;margin-bottom:20px">
+    <button class="tab active" onclick="showTab('browse')" id="tab-browse">🗺 Browse</button>
+    <button class="tab" onclick="showTab('add')" id="tab-add">＋ Add Reel</button>
+    <button class="tab" onclick="showTab('stats')" id="tab-stats">📊 Stats</button>
+  </div>
+
+  <!-- BROWSE -->
+  <div id="pane-browse" class="fade">
+    <input class="inp" placeholder="🔍 Search restaurants, cities, cuisines..." oninput="renderCards()" id="search" style="margin-bottom:10px"/>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <select class="inp" id="filter-city" onchange="renderCards()" style="flex:1;padding:9px 10px;font-size:12px;cursor:pointer"><option value="All">All Cities</option></select>
+      <select class="inp" id="filter-cuisine" onchange="renderCards()" style="flex:1;padding:9px 10px;font-size:12px;cursor:pointer"><option value="All">All Cuisines</option></select>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:11px;color:rgba(255,255,255,0.28)">Min ★:</span>
+      <button class="min-btn active" data-r="0" onclick="setMinRating(0)">Any</button>
+      <button class="min-btn" data-r="3" onclick="setMinRating(3)">3★+</button>
+      <button class="min-btn" data-r="4" onclick="setMinRating(4)">4★+</button>
+      <button class="min-btn" data-r="5" onclick="setMinRating(5)">5★</button>
+      <select class="inp" id="sort" onchange="renderCards()" style="margin-left:auto;width:auto;padding:6px 10px;font-size:11px;cursor:pointer">
+        <option value="newest">Newest</option>
+        <option value="myrating">My Rating</option>
+        <option value="gmrating">Google Rating</option>
+        <option value="city">By City</option>
+      </select>
+    </div>
+    <div id="count" style="font-size:11px;color:rgba(255,255,255,0.2);margin-bottom:12px"></div>
+    <div id="enriching-banner" style="display:none;padding:10px 14px;background:rgba(255,180,60,0.07);border:1px solid rgba(255,180,60,0.18);border-radius:10px;font-size:12px;color:#ffb43c;margin-bottom:12px;align-items:center;gap:8px">
+      <span class="spinner" style="border-top-color:#ffb43c;border-color:rgba(255,180,60,0.3)"></span>
+      AI is fetching details for your latest spot...
+    </div>
+    <div id="cards"></div>
+  </div>
+
+  <!-- ADD -->
+  <div id="pane-add" style="display:none" class="fade">
+    <div style="margin-bottom:12px">
+      <div style="font-size:11px;color:rgba(255,255,255,0.32);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:7px">Restaurant Name</div>
+      <input class="inp" id="f-restaurant" placeholder="e.g. Ichiran Ramen"/>
+    </div>
+    <div style="margin-bottom:12px">
+      <div style="font-size:11px;color:rgba(255,255,255,0.32);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:7px">City</div>
+      <input class="inp" id="f-city" placeholder="e.g. Tokyo, New York, Dubai..."/>
+    </div>
+    <div style="margin-bottom:12px">
+      <div style="font-size:11px;color:rgba(255,255,255,0.32);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:7px">Instagram Reel Link</div>
+      <input class="inp" id="f-link" placeholder="https://www.instagram.com/reel/..."/>
+    </div>
+    <div id="add-error" style="color:#ff6060;font-size:13px;margin-bottom:8px;display:none"></div>
+    <button class="btn-primary" id="add-btn" onclick="handleAdd()">✨ Save & Auto-Fill Details</button>
+    <div style="margin-top:14px;padding:13px 15px;background:rgba(255,180,60,0.05);border:1px solid rgba(255,180,60,0.12);border-radius:12px;font-size:12px;color:rgba(255,255,255,0.32);line-height:1.7">
+      <strong style="color:rgba(255,255,255,0.5)">How it works:</strong> Fill in 3 fields → saves instantly → AI fetches Google Maps rating, must-try dishes, vibe & tips in background. 🤖
+    </div>
+    <div style="margin-top:10px;padding:11px 14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;font-size:12px;color:rgba(255,255,255,0.28);line-height:1.6">
+      📱 On Instagram: tap <strong style="color:rgba(255,255,255,0.45)">⋯ → Copy Link</strong> on any reel
+    </div>
+    <div style="margin-top:10px;padding:13px 15px;background:rgba(99,202,183,0.05);border:1px solid rgba(99,202,183,0.15);border-radius:12px;font-size:12px;color:rgba(255,255,255,0.32);line-height:1.7">
+      🤖 <strong style="color:#63cab7">Telegram Bot:</strong> Even easier — send your bot:<br/>
+      <code style="background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:4px;font-size:11px;color:#63cab7">Ichiran Ramen, Tokyo<br/>https://instagram.com/reel/...</code><br/>
+      It auto-saves everything! See setup guide below ↓
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div id="pane-stats" style="display:none" class="fade">
+    <div id="stats-content"></div>
+  </div>
+</div>
+
+<style>
+.min-btn{padding:5px 10px;border-radius:8px;font-size:11px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all 0.15s;border:1px solid rgba(255,255,255,0.09);background:transparent;color:rgba(255,255,255,0.32)}
+.min-btn.active{border-color:#ffb43c;background:rgba(255,180,60,0.15);color:#ffb43c}
+</style>
+
+<script>
+let reels = [];
+let minRating = 0;
+let enrichingId = null;
+
+// ── Load ──────────────────────────────────────────────────────────────────────
+async function loadReels() {
+  try {
+    const r = await fetch("/api/reels");
+    reels = await r.json();
+  } catch(e) {
+    // If running offline, load from localStorage fallback
+    try { reels = JSON.parse(localStorage.getItem("food-reels") || "[]"); } catch {}
+  }
+  renderAll();
+}
+
+// ── Tab ───────────────────────────────────────────────────────────────────────
+function showTab(t) {
+  ["browse","add","stats"].forEach(p => {
+    document.getElementById("pane-" + p).style.display = p === t ? "block" : "none";
+    document.getElementById("tab-" + p).className = "tab" + (p === t ? " active" : "");
+  });
+  if (t === "stats") renderStats();
+}
+
+// ── Add ───────────────────────────────────────────────────────────────────────
+async function handleAdd() {
+  const restaurant = document.getElementById("f-restaurant").value.trim();
+  const city = document.getElementById("f-city").value.trim();
+  const link = document.getElementById("f-link").value.trim();
+  const errEl = document.getElementById("add-error");
+
+  if (!restaurant || !city || !link) {
+    errEl.textContent = "Please fill in all 3 fields.";
+    errEl.style.display = "block";
+    return;
+  }
+  errEl.style.display = "none";
+
+  const btn = document.getElementById("add-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Saving...';
+
+  try {
+    const res = await fetch("/api/reels", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ restaurant, city, link })
+    });
+    const newReel = await res.json();
+
+    // Clear form
+    document.getElementById("f-restaurant").value = "";
+    document.getElementById("f-city").value = "";
+    document.getElementById("f-link").value = "";
+
+    // Add to local list immediately
+    reels.unshift(newReel);
+    enrichingId = newReel.id;
+    renderAll();
+    showTab("browse");
+
+    // Poll for AI enrichment
+    pollEnrichment(newReel.id);
+  } catch(e) {
+    errEl.textContent = "Save failed. Make sure the server is running.";
+    errEl.style.display = "block";
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = "✨ Save & Auto-Fill Details";
+}
+
+async function pollEnrichment(id) {
+  document.getElementById("enriching-banner").style.display = "flex";
+  for (let i = 0; i < 30; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    try {
+      const res = await fetch("/api/reels");
+      const fresh = await res.json();
+      const found = fresh.find(r => r.id === id);
+      if (found && found.cuisine) {
+        reels = fresh;
+        enrichingId = null;
+        document.getElementById("enriching-banner").style.display = "none";
+        renderAll();
+        return;
+      }
+    } catch {}
+  }
+  enrichingId = null;
+  document.getElementById("enriching-banner").style.display = "none";
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────────
+function renderAll() {
+  updateFilters();
+  renderCards();
+  renderStats();
+  updateStatBar();
+}
+
+function updateStatBar() {
+  const cities = new Set(reels.map(r => r.city).filter(Boolean)).size;
+  const rated = reels.filter(r => r.myRating);
+  const avg = rated.length ? (rated.reduce((a,b) => a + b.myRating, 0) / rated.length).toFixed(1) : "—";
+  const cuisines = new Set(reels.map(r => r.cuisine).filter(Boolean)).size;
+  document.querySelectorAll(".stat-box").forEach(b => {
+    const k = b.dataset.key;
+    const vals = { spots: reels.length, cities, avg, cuisines: cuisines || "—" };
+    b.childNodes[0].textContent = vals[k];
+  });
+}
+
+function updateFilters() {
+  const cityEl = document.getElementById("filter-city");
+  const cuisineEl = document.getElementById("filter-cuisine");
+  const cityVal = cityEl.value;
+  const cuisineVal = cuisineEl.value;
+
+  const cities = [...new Set(reels.map(r => r.city).filter(Boolean))].sort();
+  const cuisines = [...new Set(reels.map(r => r.cuisine).filter(Boolean))].sort();
+
+  cityEl.innerHTML = `<option value="All">All Cities</option>` + cities.map(c => `<option ${c===cityVal?"selected":""}>${c}</option>`).join("");
+  cuisineEl.innerHTML = `<option value="All">All Cuisines</option>` + cuisines.map(c => `<option ${c===cuisineVal?"selected":""}>${c}</option>`).join("");
+}
+
+function getFiltered() {
+  const search = document.getElementById("search").value.toLowerCase();
+  const city = document.getElementById("filter-city").value;
+  const cuisine = document.getElementById("filter-cuisine").value;
+  const sort = document.getElementById("sort").value;
+
+  let list = reels.filter(r => {
+    if (city !== "All" && r.city !== city) return false;
+    if (cuisine !== "All" && r.cuisine !== cuisine) return false;
+    if (minRating > 0 && (r.myRating||0) < minRating) return false;
+    if (search && !r.restaurant?.toLowerCase().includes(search) && !r.city?.toLowerCase().includes(search) && !r.cuisine?.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  if (sort === "myrating") list.sort((a,b) => (b.myRating||0)-(a.myRating||0));
+  else if (sort === "gmrating") list.sort((a,b) => parseFloat(b.gmRating||0)-parseFloat(a.gmRating||0));
+  else if (sort === "city") list.sort((a,b) => (a.city||"").localeCompare(b.city||""));
+  else list.sort((a,b) => new Date(b.savedAt)-new Date(a.savedAt));
+  return list;
+}
+
+function renderCards() {
+  const list = getFiltered();
+  document.getElementById("count").textContent = `${list.length} of ${reels.length} spots`;
+
+  if (list.length === 0) {
+    document.getElementById("cards").innerHTML = `<div style="text-align:center;padding:70px 20px;color:rgba(255,255,255,0.13)">
+      <div style="font-size:52px;margin-bottom:12px">🍽</div>
+      <div style="font-size:16px;font-weight:600">${reels.length===0?"No spots saved yet":"No spots match filters"}</div>
+      ${reels.length===0?'<div style="font-size:13px;margin-top:6px;color:rgba(255,255,255,0.18)">Tap + Add Reel to start!</div>':""}
+    </div>`;
+    return;
+  }
+
+  document.getElementById("cards").innerHTML = list.map(r => cardHTML(r)).join("");
+}
+
+function cardHTML(r) {
+  const igId = r.link?.match(/instagram\.com\/(?:reel|p)\/([A-Za-z0-9_-]+)/)?.[1];
+  const stars = [1,2,3,4,5].map(s =>
+    `<span class="star ${s<=(r.myRating||0)?'on':''}" onclick="rateReel('${r.id}',${s})" onmouseover="hoverStars('${r.id}',${s})" onmouseout="unhoverStars('${r.id}')" data-reel="${r.id}" data-s="${s}">★</span>`
+  ).join("");
+
+  const mustTry = r.mustTry?.length ? `<div style="margin-bottom:10px">
+    <div style="font-size:10px;color:rgba(255,255,255,0.28);font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px">Must Try</div>
+    <div>${r.mustTry.map(d=>`<span class="tag" style="background:rgba(255,180,60,0.12);border:1px solid rgba(255,180,60,0.22);color:#ffb43c;margin:2px">${d}</span>`).join("")}</div>
+  </div>` : "";
+
+  const gmRow = r.gmRating ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 12px;background:rgba(255,255,255,0.04);border-radius:10px">
+    <span>🗺</span><span style="font-size:13px;font-weight:700">${r.gmRating}</span><span style="color:#FFD700;font-size:12px">★</span>
+    ${r.gmReviews?`<span style="font-size:11px;color:rgba(255,255,255,0.3)">(${r.gmReviews} reviews)</span>`:""}
+    ${r.priceRange?`<span style="margin-left:auto;color:#63cab7;font-size:12px;font-weight:700">${r.priceRange}</span>`:""}
+  </div>` : "";
+
+  const vibeRow = r.vibe ? `<div style="font-size:12px;color:rgba(255,255,255,0.38);font-style:italic;margin-bottom:8px;line-height:1.55">"${r.vibe}"</div>` : "";
+  const timeRow = r.bestTime ? `<div style="font-size:11px;color:rgba(255,255,255,0.32);margin-bottom:4px">⏰ Best time: <strong style="color:rgba(255,255,255,0.52)">${r.bestTime}</strong></div>` : "";
+  const tipRow = r.tip ? `<div style="font-size:11px;color:rgba(255,255,255,0.32);margin-bottom:10px;line-height:1.5">💬 ${r.tip}</div>` : "";
+  const sourceTag = r.source === "telegram" ? `<span class="tag" style="background:rgba(99,202,183,0.1);border:1px solid rgba(99,202,183,0.2);color:#63cab7">🤖 via Telegram</span>` : "";
+
+  return `<div class="card">
+    <div style="padding:18px 18px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+        <div style="flex:1;min-width:0">
+          <div style="font-family:'Lora',serif;font-size:19px;font-weight:700;line-height:1.2;margin-bottom:5px">${r.restaurant}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <span class="tag" style="background:rgba(255,180,60,0.14);border:1px solid rgba(255,180,60,0.25);color:#ffb43c">📍 ${r.city}</span>
+            ${r.cuisine?`<span class="tag" style="background:rgba(99,202,183,0.1);border:1px solid rgba(99,202,183,0.2);color:#63cab7">${r.cuisine}</span>`:""}
+            ${sourceTag}
+          </div>
+        </div>
+        <button onclick="deleteReel('${r.id}')" style="background:rgba(255,80,80,0.08);border:1px solid rgba(255,80,80,0.15);border-radius:8px;color:#ff6060;padding:5px 9px;cursor:pointer;font-size:12px;margin-left:10px;flex-shrink:0">✕</button>
+      </div>
+      ${gmRow}${mustTry}${vibeRow}${timeRow}${tipRow}
+      <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+        <span style="font-size:10px;color:rgba(255,255,255,0.28);font-weight:700;text-transform:uppercase;letter-spacing:0.5px">Your rating</span>
+        <div id="stars-${r.id}">${stars}</div>
+      </div>
+    </div>
+    <div style="padding:0 18px 14px;display:flex;gap:8px;align-items:center">
+      ${igId?`<button onclick="toggleEmbed('${r.id}','${igId}')" id="embed-btn-${r.id}" style="padding:7px 14px;background:rgba(255,180,60,0.1);border:1px solid rgba(255,180,60,0.22);border-radius:8px;color:#ffb43c;cursor:pointer;font-size:12px;font-weight:700;font-family:'DM Sans',sans-serif">▶ Preview</button>`:""}
+      <a href="${r.link}" target="_blank" style="padding:7px 14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:8px;color:#aaa;font-size:12px;font-weight:600;text-decoration:none">Open IG ↗</a>
+      <span style="margin-left:auto;font-size:10px;color:rgba(255,255,255,0.18)">${new Date(r.savedAt).toLocaleDateString()}</span>
+    </div>
+    <div id="embed-${r.id}"></div>
+  </div>`;
+}
+
+function toggleEmbed(id, igId) {
+  const el = document.getElementById("embed-" + id);
+  const btn = document.getElementById("embed-btn-" + id);
+  if (el.innerHTML) { el.innerHTML = ""; btn.textContent = "▶ Preview"; return; }
+  el.innerHTML = `<div style="border-top:1px solid rgba(255,255,255,0.05)"><iframe src="https://www.instagram.com/reel/${igId}/embed/" width="100%" height="420" frameborder="0" scrolling="no" allowtransparency="true" style="display:block"></iframe></div>`;
+  btn.textContent = "▲ Hide";
+}
+
+function hoverStars(id, n) {
+  for(let s=1;s<=5;s++) {
+    const el = document.querySelector(`[data-reel="${id}"][data-s="${s}"]`);
+    if(el) el.style.color = s<=n?"#FFD700":"rgba(255,255,255,0.13)";
+  }
+}
+function unhoverStars(id) {
+  const r = reels.find(x=>x.id===id);
+  for(let s=1;s<=5;s++){
+    const el = document.querySelector(`[data-reel="${id}"][data-s="${s}"]`);
+    if(el) el.style.color = s<=(r?.myRating||0)?"#FFD700":"rgba(255,255,255,0.13)";
+  }
+}
+
+async function rateReel(id, rating) {
+  const r = reels.find(x=>x.id===id);
+  if(!r) return;
+  const newRating = r.myRating===rating ? 0 : rating;
+  r.myRating = newRating;
+  try { await fetch(`/api/reels/${id}`, {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({myRating:newRating})}); } catch {}
+  unhoverStars(id);
+  updateStatBar();
+}
+
+async function deleteReel(id) {
+  reels = reels.filter(r=>r.id!==id);
+  try { await fetch(`/api/reels/${id}`, {method:"DELETE"}); } catch {}
+  renderAll();
+}
+
+function setMinRating(r) {
+  minRating = r;
+  document.querySelectorAll(".min-btn").forEach(b => b.classList.toggle("active", parseInt(b.dataset.r)===r));
+  renderCards();
+}
+
+function renderStats() {
+  const el = document.getElementById("stats-content");
+  if (!el) return;
+  if (reels.length===0) { el.innerHTML=`<div style="text-align:center;padding:70px 20px;color:rgba(255,255,255,0.13)"><div style="font-size:52px">📊</div><div style="margin-top:12px;font-size:15px">Save spots to see stats!</div></div>`; return; }
+
+  const cities = [...new Set(reels.map(r=>r.city).filter(Boolean))].sort();
+  const cuisines = [...new Set(reels.map(r=>r.cuisine).filter(Boolean))].sort();
+  const rated = reels.filter(r=>r.myRating).sort((a,b)=>b.myRating-a.myRating);
+  const gmRated = reels.filter(r=>r.gmRating).sort((a,b)=>parseFloat(b.gmRating)-parseFloat(a.gmRating));
+
+  const barSection = (title, items, total, gradient) => items.length ? `<div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:16px;padding:18px;margin-bottom:12px">
+    <div style="font-family:'Lora',serif;font-size:17px;font-weight:700;margin-bottom:14px">${title}</div>
+    ${items.map(item => {
+      const count = reels.filter(r => (title.includes("City") ? r.city : r.cuisine)===item).length;
+      const pct = Math.round((count/total)*100);
+      return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="font-weight:600">${item}</span><span style="color:rgba(255,255,255,0.3)">${count}</span></div><div class="bar-wrap"><div class="bar" style="width:${pct}%;background:${gradient}"></div></div></div>`;
+    }).join("")}
+  </div>` : "";
+
+  el.innerHTML = `
+    ${barSection("🏙 By City", cities, reels.length, "linear-gradient(90deg,#ffb43c,#ff6b35)")}
+    ${barSection("🍴 By Cuisine", cuisines, reels.length, "linear-gradient(90deg,#63cab7,#2ea88a)")}
+    ${rated.length?`<div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:16px;padding:18px;margin-bottom:12px">
+      <div style="font-family:'Lora',serif;font-size:17px;font-weight:700;margin-bottom:14px">⭐ Your Top Picks</div>
+      ${rated.slice(0,5).map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
+        <div><div style="font-weight:600;font-size:14px">${r.restaurant}</div><div style="font-size:11px;color:rgba(255,255,255,0.28)">${r.city}</div></div>
+        <div style="color:#FFD700;font-size:16px">${"★".repeat(r.myRating)}<span style="color:rgba(255,255,255,0.13)">${"★".repeat(5-r.myRating)}</span></div>
+      </div>`).join("")}
+    </div>`:""}
+    ${gmRated.length?`<div style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:16px;padding:18px">
+      <div style="font-family:'Lora',serif;font-size:17px;font-weight:700;margin-bottom:14px">🗺 Highest Google Rated</div>
+      ${gmRated.slice(0,5).map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
+        <div><div style="font-weight:600;font-size:14px">${r.restaurant}</div><div style="font-size:11px;color:rgba(255,255,255,0.28)">${r.city}</div></div>
+        <div style="display:flex;align-items:center;gap:4px"><span style="color:#FFD700">★</span><span style="font-weight:700">${r.gmRating}</span></div>
+      </div>`).join("")}
+    </div>`:""}
+  `;
+}
+
+loadReels();
+</script>
+</body>
+</html>
